@@ -3,7 +3,7 @@ module Api
     skip_forgery_protection
     
     before_action :authorize!
-    before_action :set_project, only: [:show, :update, :destroy]
+    before_action :set_project, only: %i[show update destroy]
 
     def index
       projects = current_user.projects.includes(:tasks)

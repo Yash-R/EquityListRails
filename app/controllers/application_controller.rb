@@ -6,7 +6,7 @@ class ApplicationController < ActionController::Base
   stale_when_importmap_changes
 
   def encode_token(payload)
-    JWT.encode(payload, Rails.application.credentials.secret_key_base)
+    JWT.encode(payload, Rails.application.secret_key_base)
   end
 
   def auth_header
@@ -18,17 +18,21 @@ class ApplicationController < ActionController::Base
 
     token = auth_header.split(' ').last
     begin
-      JWT.decode(token, Rails.application.credentials.secret_key_base, true, algorithm: 'HS256')
+      JWT.decode(token, Rails.application.secret_key_base, true, algorithm: 'HS256')
     rescue JWT::DecodeError
       nil
     end
   end
 
   def current_user
-    return nil unless decoded_token
+    return @current_user if defined?(@current_user)
 
-    user_id = decoded_token[0]['user_id']
-    @current_user ||= User.find_by(id: user_id)
+    if decoded_token
+      user_id = decoded_token[0]['user_id']
+      @current_user = User.find_by(id: user_id)
+    else
+      @current_user = nil
+    end
   end
 
   def authorize!

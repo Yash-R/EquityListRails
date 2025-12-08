@@ -11,4 +11,16 @@ Rails.application.routes.draw do
 
   # Defines the root path route ("/")
   # root "posts#index"
+
+  namespace :api do
+    # Authentication
+    post "signup", to: "auth#signup"
+    post "login",  to: "auth#login"
+    get  "me",     to: "auth#me"
+
+    # Projects + Tasks
+    resources :projects do
+      resources :tasks, shallow: true
+    end
+  end
 end

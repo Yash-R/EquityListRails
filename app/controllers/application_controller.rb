@@ -4,4 +4,34 @@ class ApplicationController < ActionController::Base
 
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
+
+  def encode_token(payload)
+    JWT.encode(payload, Rails.application.credentials.secret_key_base)
+  end
+
+  def auth_header
+    request.headers['Authorization']
+  end
+
+  def decoded_token
+    return nil unless auth_header
+
+    token = auth_header.split(' ').last
+    begin
+      JWT.decode(token, Rails.application.credentials.secret_key_base, true, algorithm: 'HS256')
+    rescue JWT::DecodeError
+      nil
+    end
+  end
+
+  def current_user
+    return nil unless decoded_token
+
+    user_id = decoded_token[0]['user_id']
+    @current_user ||= User.find_by(id: user_id)
+  end
+
+  def authorize!
+    render json: { error: 'Not authorized' }, status: :unauthorized unless current_user
+  end
 end
